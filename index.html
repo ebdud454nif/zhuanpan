@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0a0c14">
+<title>王者点将台</title>
+<style>
+  :root{
+    --ink:#0a0c14; --ink2:#141a2e; --ink3:#1b2138;
+    --gold:#e8c272; --gold-hi:#ffe9ae; --gold-dp:#a87b2e;
+    --red:#c5283d; --paper:#f5efe2;
+    --line:rgba(232,194,114,.30); --line-dim:rgba(232,194,114,.14);
+    --lane-对:#c5485a; --lane-野:#8a63c9; --lane-中:#4d8fd1; --lane-发:#d4a64a; --lane-游:#5aa97c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Heiti SC",sans-serif;
+    background:
+      radial-gradient(110% 70% at 50% -8%, #232b4a 0%, var(--ink2) 42%, var(--ink) 100%);
+    color:var(--paper); min-height:100dvh; overflow-x:hidden;
+    display:flex; flex-direction:column; align-items:center;
+    user-select:none;-webkit-user-select:none;
+  }
+  #ambient{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(46% 32% at 50% 34%, rgba(232,194,114,.09), transparent 70%);}
+
+  /* ====== 头部 ====== */
+  header{text-align:center;margin-top:24px;padding:0 16px;z-index:2;}
+  .sub{font-size:11px;letter-spacing:7px;color:var(--gold);opacity:.75;margin-bottom:7px;font-weight:500;}
+  h1{font-family:"STKaiti","KaiTi","STSong","SimSun",serif;font-size:34px;margin:0;letter-spacing:8px;text-indent:8px;
+    background:linear-gradient(180deg,var(--gold-hi) 20%,var(--gold) 55%,var(--gold-dp));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 2px 16px rgba(232,194,114,.28));}
+  .deco-line{width:180px;height:1px;margin:13px auto 0;background:linear-gradient(90deg,transparent,var(--gold),transparent);position:relative;}
+  .deco-line::after{content:"❖";position:absolute;left:50%;top:-9px;transform:translateX(-50%);color:var(--gold);font-size:12px;background:transparent;padding:0 8px;
+    text-shadow:0 0 12px rgba(10,12,20,1),0 0 4px rgba(10,12,20,1);}
+
+  /* ====== 标签页 ====== */
+  nav{position:relative;display:flex;gap:0;margin:20px auto 0;padding:4px;border-radius:30px;z-index:3;
+    background:rgba(232,194,114,.06);border:1px solid var(--line-dim);}
+  .tab{position:relative;z-index:2;border:none;background:none;color:rgba(245,239,226,.55);
+    font-family:"STKaiti","KaiTi",serif;font-size:17px;letter-spacing:3px;text-indent:3px;
+    padding:8px 16px;cursor:pointer;transition:color .25s;}
+  .tab.on{color:#3a2607;font-weight:700;}
+  .tab-pill{position:absolute;top:4px;left:4px;height:calc(100% - 8px);border-radius:24px;z-index:1;
+    background:linear-gradient(180deg,var(--gold-hi),#d4a64a);
+    box-shadow:0 3px 12px rgba(232,194,114,.35);
+    transition:transform .32s cubic-bezier(.3,1.3,.4,1), width .32s cubic-bezier(.3,1.3,.4,1);}
+
+  /* ====== 面板切换 ====== */
+  main{width:100%;max-width:480px;z-index:2;display:flex;flex-direction:column;align-items:center;flex:1;}
+  .panel{display:none;width:100%;flex-direction:column;align-items:center;}
+  .panel.on{display:flex;animation:panelIn .38s cubic-bezier(.25,.9,.3,1) both;}
+  @keyframes panelIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* ====== 点将（转盘） ====== */
+  .lanes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px auto 4px;padding:0 14px;max-width:440px;}
+  .lane{font-size:14px;font-weight:600;padding:8px 15px;border-radius:30px;cursor:pointer;color:var(--gold);
+    border:1px solid var(--line);background:rgba(232,194,114,.05);transition:all .2s ease;font-family:inherit;}
+  .lane.active{background:linear-gradient(180deg,var(--gold-hi),#d4a64a);color:#3a2607;border-color:transparent;
+    box-shadow:0 4px 16px rgba(232,194,114,.4);transform:translateY(-2px);}
+  .lane-tip{font-size:12px;color:rgba(245,239,226,.42);letter-spacing:1px;margin-top:4px;min-height:16px;text-align:center;}
+  .lanes.shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+  .stage{position:relative;width:min(88vw,392px);aspect-ratio:1/1;margin:16px 0 6px;}
+  .ring{position:absolute;inset:0;border-radius:50%;padding:10px;
+    background:conic-gradient(from 20deg,#9c7430,#ffe9ae 12%,#b8893a 25%,#7a5a22 40%,#ffe9ae 55%,#a87b2e 70%,#e8c272 85%,#9c7430);
+    box-shadow:0 0 44px rgba(232,194,114,.32), 0 14px 40px rgba(0,0,0,.5), inset 0 0 18px rgba(0,0,0,.45);}
+  .ring::after{ /* 鎏金流光，只在外环 */
+    content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+    background:conic-gradient(from 0deg, transparent 0 78%, rgba(255,244,210,.85) 88%, transparent 98%);
+    -webkit-mask:radial-gradient(circle, transparent 0 calc(50% - 12px), #000 calc(50% - 10px));
+    mask:radial-gradient(circle, transparent 0 calc(50% - 12px), #000 calc(50% - 10px));
+    animation:ringSweep 6.5s linear infinite; opacity:.55;}
+  @keyframes ringSweep{to{transform:rotate(360deg)}}
+  .ticks{position:absolute;inset:10px;border-radius:50%;pointer-events:none;z-index:3;}
+  .ring-inner{width:100%;height:100%;border-radius:50%;background:var(--ink);overflow:hidden;position:relative;
+    box-shadow:inset 0 0 0 4px rgba(0,0,0,.65), inset 0 0 30px rgba(0,0,0,.5);}
+  #wheel{width:100%;height:100%;display:block;}
+  .flash{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;z-index:4;
+    background:radial-gradient(circle, rgba(255,240,200,.9) 0%, rgba(255,233,174,.35) 45%, transparent 70%);}
+  .flash.go{animation:flashGo .5s ease-out;}
+  @keyframes flashGo{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
+  .stage.land .ring{animation:ringPulse .6s ease-out;}
+  @keyframes ringPulse{0%{box-shadow:0 0 44px rgba(232,194,114,.32),0 14px 40px rgba(0,0,0,.5)}
+    30%{box-shadow:0 0 90px rgba(255,233,174,.85),0 14px 40px rgba(0,0,0,.5)}
+    100%{box-shadow:0 0 44px rgba(232,194,114,.32),0 14px 40px rgba(0,0,0,.5)}}
+  .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;z-index:2;
+    color:rgba(232,194,114,.72);font-family:"STKaiti","KaiTi",serif;font-size:21px;letter-spacing:3px;line-height:1.9;}
+
+  .pointer{position:absolute;top:-7px;left:50%;transform-origin:50% 18%;transform:translateX(-50%);z-index:6;
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,.55));transition:transform .08s;}
+  .pointer.tk{transform:translateX(-50%) rotate(9deg);}
+  .pointer svg{display:block;}
+
+  .hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26%;aspect-ratio:1/1;border-radius:50%;
+    background:radial-gradient(circle at 50% 32%,#fff0c4,#e0b257 55%,#9c7228 88%,#7a5a22);
+    border:none;color:#3a2607;font-family:"STKaiti","KaiTi",serif;font-weight:700;
+    font-size:clamp(15px,5vw,22px);letter-spacing:2px;cursor:pointer;z-index:7;line-height:1.3;
+    box-shadow:0 5px 16px rgba(0,0,0,.5), inset 0 2px 5px rgba(255,255,255,.65), inset 0 -4px 8px rgba(0,0,0,.32), 0 0 0 3px rgba(10,12,20,.85), 0 0 0 4px rgba(232,194,114,.5);
+    display:flex;align-items:center;justify-content:center;transition:transform .12s ease,filter .25s;}
+  .hub:active{transform:translate(-50%,-50%) scale(.92);}
+  .hub.cool{filter:grayscale(.55) brightness(.85);}
+
+  .result{text-align:center;min-height:62px;margin:6px 0 0;padding:0 16px;}
+  .result .label{font-size:11px;letter-spacing:5px;color:var(--gold);opacity:.65;}
+  .result .name{font-family:"STKaiti","KaiTi","STSong",serif;font-size:36px;font-weight:700;margin-top:3px;letter-spacing:2px;
+    background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    opacity:0;transform:translateY(10px) scale(.96);transition:opacity .45s,transform .45s cubic-bezier(.2,1.2,.4,1);}
+  .result .name.show{opacity:1;transform:none;}
+  .cooldown{font-size:12px;color:rgba(245,239,226,.4);letter-spacing:1px;min-height:17px;text-align:center;}
+
+  .cd-row{display:flex;align-items:center;gap:9px;margin:10px 0 2px;}
+  .cd-row .cd-label{font-size:13px;color:rgba(245,239,226,.6);letter-spacing:1px;}
+  .switch{position:relative;width:46px;height:26px;border-radius:14px;cursor:pointer;border:1px solid var(--line);
+    background:rgba(232,194,114,.08);transition:background .25s,border-color .25s;}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:linear-gradient(180deg,#d8d2c2,#9a937f);transition:transform .25s cubic-bezier(.3,1.3,.4,1),background .25s;}
+  .switch.on{background:linear-gradient(180deg,rgba(255,233,174,.9),rgba(212,166,74,.9));border-color:transparent;}
+  .switch.on::after{transform:translateX(20px);background:linear-gradient(180deg,#fff,#f0e0b8);}
+
+  .history{margin:10px auto 26px;padding:0 16px;max-width:440px;width:100%;text-align:center;}
+  .history .htitle{font-size:11px;letter-spacing:3px;color:rgba(245,239,226,.38);margin-bottom:8px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+  .chip{font-size:12px;padding:4px 11px;border-radius:20px;border:1px solid var(--line-dim);color:var(--gold);
+    background:rgba(232,194,114,.05);animation:chipIn .3s ease both;}
+  @keyframes chipIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+
+  .footer{font-size:10px;color:rgba(245,239,226,.22);margin:auto 0 16px;letter-spacing:1px;z-index:2;text-align:center;padding:0 20px;}
+
+  /* ====== 开黑 ====== */
+  .party{width:100%;padding:22px 18px 8px;display:flex;flex-direction:column;gap:10px;}
+  .party-hint{font-size:12px;color:rgba(245,239,226,.45);text-align:center;letter-spacing:1px;margin-bottom:2px;}
+  .prow{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(27,33,56,.85),rgba(17,21,38,.85));border:1px solid var(--line-dim);
+    opacity:1;transition:border-color .3s;}
+  .prow.deal{animation:rowDeal .5s cubic-bezier(.2,1.1,.35,1) both;}
+  @keyframes rowDeal{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+  .pname{flex:0 0 88px;background:none;border:none;border-bottom:1px solid var(--line-dim);color:var(--paper);
+    font-family:inherit;font-size:14px;padding:4px 2px;outline:none;min-width:0;}
+  .pname:focus{border-bottom-color:var(--gold);}
+  .pname::placeholder{color:rgba(245,239,226,.3);}
+  .plane{flex:0 0 64px;text-align:center;font-size:12px;letter-spacing:1px;padding:5px 0;border-radius:8px;
+    color:var(--paper);background:rgba(255,255,255,.05);border-left:3px solid transparent;opacity:.45;transition:.3s;}
+  .plane.set{opacity:1;font-weight:600;}
+  .phero{flex:1;text-align:center;font-family:"STKaiti","KaiTi",serif;font-size:21px;letter-spacing:1px;color:rgba(245,239,226,.35);}
+  .phero.set{color:var(--gold-hi);text-shadow:0 0 14px rgba(232,194,114,.3);}
+  .pre{flex:0 0 36px;height:36px;border-radius:10px;border:1px solid var(--line-dim);background:rgba(232,194,114,.06);
+    color:var(--gold);font-size:17px;cursor:pointer;transition:.2s;}
+  .pre:active{transform:scale(.9);}
+  .party-btns{display:flex;gap:10px;margin-top:8px;}
+  .pbtn{flex:1;padding:14px 0;border-radius:13px;border:none;font-size:16px;font-weight:700;cursor:pointer;
+    font-family:"STKaiti","KaiTi",serif;letter-spacing:3px;text-indent:3px;}
+  .pbtn-main{background:linear-gradient(180deg,var(--gold-hi),#d4a64a);color:#3a2607;
+    box-shadow:0 4px 16px rgba(232,194,114,.3);}
+  .pbtn-main:active{transform:scale(.97);}
+
+  /* ====== 战绩 ====== */
+  .stats{width:100%;padding:22px 18px 10px;display:flex;flex-direction:column;gap:14px;}
+  .scard{border-radius:16px;padding:18px 16px;background:linear-gradient(180deg,rgba(27,33,56,.85),rgba(17,21,38,.85));
+    border:1px solid var(--line-dim);}
+  .s-top{display:flex;align-items:stretch;gap:12px;}
+  .s-total{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:center;}
+  .s-total .num{font-size:40px;font-weight:700;color:var(--gold-hi);font-variant-numeric:tabular-nums;line-height:1.1;}
+  .s-total .cap{font-size:11px;letter-spacing:3px;color:rgba(245,239,226,.45);margin-top:4px;}
+  .s-main{flex:1.4;text-align:center;border-left:1px solid var(--line-dim);display:flex;flex-direction:column;justify-content:center;}
+  .s-main .who{font-family:"STKaiti","KaiTi",serif;font-size:31px;font-weight:700;letter-spacing:2px;
+    background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  .s-main .cap{font-size:11px;letter-spacing:3px;color:rgba(245,239,226,.45);margin-top:5px;}
+  .s-lanes{display:flex;gap:7px;}
+  .sl{flex:1;text-align:center;padding:10px 2px;border-radius:11px;background:rgba(255,255,255,.03);border-top:2px solid transparent;}
+  .sl .l{font-size:10px;letter-spacing:1px;color:rgba(245,239,226,.45);}
+  .sl .h{font-family:"STKaiti","KaiTi",serif;font-size:14px;color:var(--gold-hi);margin-top:5px;line-height:1.3;min-height:18px;}
+  .sl .c{font-size:10px;color:rgba(245,239,226,.35);margin-top:2px;font-variant-numeric:tabular-nums;}
+  .stitle{font-size:12px;letter-spacing:4px;color:var(--gold);opacity:.75;margin-bottom:11px;}
+  .trow{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+  .trow .rk{flex:0 0 18px;font-size:12px;color:rgba(245,239,226,.4);font-variant-numeric:tabular-nums;text-align:right;}
+  .trow .nm{flex:0 0 86px;font-size:14px;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .trow .bar{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.05);overflow:hidden;}
+  .trow .bar i{display:block;height:100%;border-radius:5px;width:0;
+    background:linear-gradient(90deg,var(--gold-dp),var(--gold-hi));transition:width .7s cubic-bezier(.25,.9,.3,1);}
+  .trow .ct{flex:0 0 30px;font-size:12px;color:var(--gold);text-align:right;font-variant-numeric:tabular-nums;}
+  .s-empty{text-align:center;color:rgba(245,239,226,.4);font-size:14px;letter-spacing:1px;padding:14px 0;line-height:2;}
+  .s-clear{align-self:center;margin-top:2px;padding:10px 26px;border-radius:12px;border:1px solid var(--line-dim);
+    background:none;color:rgba(245,239,226,.5);font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:1px;transition:.25s;}
+  .s-clear.arm{border-color:var(--red);color:#ff8e9e;}
+
+  /* ====== 配置 ====== */
+  .cfg{width:100%;padding:22px 16px 10px;display:flex;flex-direction:column;gap:12px;}
+  .cfg-hint{font-size:12px;color:rgba(245,239,226,.45);text-align:center;letter-spacing:1px;line-height:1.8;}
+  .cfg-sec{border-radius:16px;background:linear-gradient(180deg,rgba(27,33,56,.85),rgba(17,21,38,.85));
+    border:1px solid var(--line-dim);overflow:hidden;}
+  .cfg-head{display:flex;align-items:center;gap:10px;padding:14px 15px;cursor:pointer;}
+  .cfg-head .bar{width:4px;height:20px;border-radius:2px;}
+  .cfg-head .ln{font-family:"STKaiti","KaiTi",serif;font-size:18px;letter-spacing:2px;color:var(--paper);}
+  .cfg-head .cnt{font-size:12px;color:rgba(245,239,226,.45);margin-left:auto;font-variant-numeric:tabular-nums;}
+  .cfg-head .arr{color:var(--gold);transition:transform .3s;font-size:13px;}
+  .cfg-sec.open .arr{transform:rotate(90deg);}
+  .cfg-body{display:none;padding:2px 13px 14px;}
+  .cfg-sec.open .cfg-body{display:block;animation:panelIn .3s both;}
+  .cfg-tools{display:flex;gap:8px;margin-bottom:11px;}
+  .cfg-btn{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(232,194,114,.06);
+    color:var(--gold);font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:1px;transition:.2s;}
+  .cfg-btn.warn.arm{border-color:var(--red);color:#ff8e9e;}
+  .cfg-msg{font-size:12px;color:#ff8e9e;min-height:15px;margin-bottom:7px;letter-spacing:1px;opacity:0;transition:opacity .25s;}
+  .cfg-msg.show{opacity:1;}
+  .ch-grid{display:flex;flex-wrap:wrap;gap:7px;}
+  .ch{font-size:13px;padding:6px 12px;border-radius:18px;cursor:pointer;user-select:none;
+    border:1px solid var(--line-dim);color:var(--paper);background:rgba(255,255,255,.04);transition:.18s;}
+  .ch.off{opacity:.32;text-decoration:line-through;}
+  .ch.added{border-style:dashed;border-color:var(--gold);color:var(--gold-hi);}
+  .ch:active{transform:scale(.93);}
+
+  /* 添加英雄选择器 */
+  .picker{position:fixed;inset:0;z-index:55;display:none;align-items:flex-end;justify-content:center;
+    background:rgba(5,6,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+  .picker.open{display:flex;animation:fade .25s;}
+  .pk-card{width:100%;max-width:480px;max-height:76vh;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#1d2340,#0d1020);border:1px solid var(--line);
+    border-radius:22px 22px 0 0;padding:18px 16px 14px;animation:pkUp .35s cubic-bezier(.25,1.1,.35,1);}
+  @keyframes pkUp{from{transform:translateY(60%)}to{transform:none}}
+  .pk-title{font-family:"STKaiti","KaiTi",serif;font-size:18px;letter-spacing:2px;color:var(--gold-hi);
+    text-align:center;margin-bottom:11px;}
+  .pk-search{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line-dim);border-radius:11px;
+    color:var(--paper);font-family:inherit;font-size:14px;padding:10px 13px;outline:none;margin-bottom:12px;}
+  .pk-search:focus{border-color:var(--gold);}
+  .pk-grid{flex:1;overflow-y:auto;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;padding-bottom:6px;
+    -webkit-overflow-scrolling:touch;}
+  .pk-empty{width:100%;text-align:center;color:rgba(245,239,226,.4);font-size:13px;padding:22px 0;}
+  .pk-done{margin-top:11px;padding:13px 0;border-radius:12px;border:none;font-size:15px;font-weight:700;cursor:pointer;
+    font-family:"STKaiti","KaiTi",serif;letter-spacing:3px;background:linear-gradient(180deg,var(--gold-hi),#d4a64a);color:#3a2607;}
+
+  /* ====== 中奖弹层 ====== */
+  .modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:rgba(5,6,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+  .modal.open{display:flex;animation:fade .3s;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .rays{position:absolute;width:150vmax;height:150vmax;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+    background:repeating-conic-gradient(from 0deg,rgba(232,194,114,.15) 0deg 6deg,transparent 6deg 12deg);
+    -webkit-mask:radial-gradient(circle,#000 0%,#000 16%,transparent 52%);mask:radial-gradient(circle,#000 0%,#000 16%,transparent 52%);
+    animation:spinRays 16s linear infinite;opacity:0;transition:opacity .5s;}
+  .modal.open .rays{opacity:1;}
+  @keyframes spinRays{to{transform:translate(-50%,-50%) rotate(360deg);}}
+  .card{position:relative;width:min(82vw,330px);background:linear-gradient(180deg,#1d2340,#0d1020);border:1px solid var(--line);
+    border-radius:20px;padding:26px 24px 22px;text-align:center;z-index:2;
+    box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 6px rgba(232,194,114,.05),0 0 60px rgba(232,194,114,.22);
+    animation:pop .55s cubic-bezier(.2,1.45,.35,1);}
+  @keyframes pop{0%{transform:scale(.55) rotate(-2deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+  .card>*{animation:rise .45s cubic-bezier(.2,1,.4,1) both;}
+  .card .clane{animation-delay:.05s;font-size:12px;color:rgba(245,239,226,.5);letter-spacing:2px;}
+  .card .crown{animation-delay:.13s;font-size:34px;display:inline-block;margin-top:2px;}
+  .modal.open .crown{animation:rise .45s .13s both, crownBounce 1.3s .6s ease infinite;}
+  @keyframes crownBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .card .ctip{animation-delay:.2s;font-size:12px;letter-spacing:6px;text-indent:6px;color:var(--gold);opacity:.85;margin-top:5px;}
+  .card .cname{animation-delay:.3s;font-family:"STKaiti","KaiTi","STSong",serif;font-size:47px;font-weight:700;margin:5px 0 20px;letter-spacing:2px;
+    background:linear-gradient(100deg,#ffd98a 0%,#fff 45%,#ffd98a 55%,#d4a64a 100%);background-size:250% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:rise .45s .3s both, shine 2.4s .8s linear infinite;}
+  @keyframes shine{to{background-position:-250% 0;}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .btns{display:flex;gap:10px;animation-delay:.42s;}
+  .btn{flex:1;padding:12px 0;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .btn-main{background:linear-gradient(180deg,var(--gold-hi),#d4a64a);color:#3a2607;}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--gold);}
+  #confetti{position:fixed;inset:0;z-index:40;pointer-events:none;}
+
+  /* ====== 朱砂印章 ====== */
+  .seal-wrap{position:relative;animation-delay:.12s;}
+  .seal{width:152px;height:152px;margin:8px auto 4px;
+    animation:stamp .6s cubic-bezier(.25,1.2,.4,1) .25s both;
+    filter:drop-shadow(0 9px 20px rgba(0,0,0,.5));}
+  .seal svg{width:100%;height:100%;display:block;}
+  @keyframes stamp{0%{transform:scale(2.3) rotate(-14deg);opacity:0}
+    55%{transform:scale(.94) rotate(2deg);opacity:1}
+    75%{transform:scale(1.05) rotate(-1deg)}100%{transform:scale(1) rotate(0)}}
+  .ink{position:absolute;left:50%;top:84px;width:152px;height:152px;border-radius:30px;
+    transform:translate(-50%,-50%) scale(.7);border:3px solid rgba(197,40,61,.55);opacity:0;
+    animation:inkRipple .7s ease-out .56s;}
+  .modal.gold .ink{border-color:rgba(255,233,174,.7);}
+  @keyframes inkRipple{0%{opacity:.85;transform:translate(-50%,-50%) scale(.72)}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.55)}}
+  .seal-sub{font-size:13px;color:rgba(245,239,226,.6);letter-spacing:3px;margin:2px 0 14px;min-height:17px;}
+
+  /* ====== 天选时刻 ====== */
+  .tx-tip{color:#ffe9ae !important;text-shadow:0 0 14px rgba(255,233,174,.9);}
+  .modal.gold .rays{background:repeating-conic-gradient(from 0deg,rgba(255,225,140,.27) 0deg 6deg,transparent 6deg 12deg);
+    animation-duration:9s;}
+  .modal.gold .card{border-color:rgba(255,233,174,.85);
+    box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 6px rgba(255,233,174,.08),0 0 100px rgba(255,219,130,.55);}
+  @media (prefers-reduced-motion: reduce){.seal{animation-duration:.01s;animation-delay:0s;}.ink{display:none;}}
+
+  /* ====== 滑稽脸 ====== */
+  .huaji{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(5,6,12,.84);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+  .huaji.open{display:flex;animation:fade .25s;}
+  .hcard{width:min(80vw,310px);background:linear-gradient(180deg,#222948,#0d1020);border:1px solid var(--line);
+    border-radius:22px;padding:26px 22px 22px;text-align:center;animation:hPop .55s cubic-bezier(.3,1.6,.4,1);}
+  @keyframes hPop{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.06)}75%{transform:scale(.97)}100%{transform:scale(1);opacity:1}}
+  .huaji-face{width:128px;height:128px;margin:0 auto 4px;animation:wob 2s ease-in-out infinite;transform-origin:50% 80%;}
+  @keyframes wob{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+  .htitle2{font-family:"STKaiti","KaiTi",serif;font-size:22px;color:var(--gold-hi);margin:6px 0 2px;letter-spacing:2px;}
+  .htime{font-size:16px;color:#fff;margin:5px 0 2px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .hsub{font-size:12px;color:rgba(245,239,226,.5);margin-bottom:4px;line-height:1.7;}
+
+  @media (prefers-reduced-motion: reduce){
+    .ring::after,.modal.open .crown,.card .cname{animation:none !important;}
+    #ambient{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="ambient"></canvas>
+
+<header>
+  <div class="sub">HONOR OF KINGS</div>
+  <h1>王者点将台</h1>
+  <div class="deco-line"></div>
+</header>
+
+<nav id="nav">
+  <div class="tab-pill" id="pill"></div>
+  <button class="tab on" data-p="p-wheel">点将</button>
+  <button class="tab" data-p="p-party">开黑</button>
+  <button class="tab" data-p="p-stats">战绩</button>
+  <button class="tab" data-p="p-cfg">配置</button>
+</nav>
+
+<main>
+<!-- ============ 点将 ============ -->
+<section class="panel on" id="p-wheel">
+  <div class="lanes" id="lanes"></div>
+  <div class="lane-tip" id="laneTip">先选一条分路</div>
+
+  <div class="stage" id="stage">
+    <div class="pointer" id="pointer">
+      <svg width="34" height="40" viewBox="0 0 34 40">
+        <circle cx="17" cy="9" r="8" fill="#ffe9ae" stroke="#a87b2e" stroke-width="2"/>
+        <path d="M5 13 L17 39 L29 13 Q17 20 5 13 Z" fill="#c5283d" stroke="#7e1626" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="ring">
+      <div class="ring-inner">
+        <canvas id="wheel" width="920" height="920"></canvas>
+        <div class="empty" id="empty">选好分路<br>击鼓点将</div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <svg class="ticks" id="ticksvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+    </div>
+    <button class="hub" id="hub">选择<br>分路</button>
+  </div>
+
+  <div class="result">
+    <div class="label">本 次 点 将</div>
+    <div class="name" id="resultName">— —</div>
+  </div>
+  <div class="cooldown" id="cool"></div>
+
+  <div class="cd-row">
+    <span class="cd-label">五分钟冷却</span>
+    <div class="switch" id="cdSwitch" role="switch" tabindex="0"></div>
+  </div>
+
+  <div class="history">
+    <div class="htitle">最 近 点 到</div>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+
+<!-- ============ 开黑 ============ -->
+<section class="panel" id="p-party">
+  <div class="party">
+    <div class="party-hint">填上名字（可不填），一键给五人分路 + 分英雄，互不重复</div>
+    <div id="prows"></div>
+    <div class="party-btns">
+      <button class="pbtn pbtn-main" id="dealBtn">一 键 点 兵</button>
+    </div>
+    <div class="party-hint" style="opacity:.7">🎲 可单独给某人重摇英雄 · 开黑分配不计入战绩、不受冷却</div>
+  </div>
+</section>
+
+<!-- ============ 战绩 ============ -->
+<section class="panel" id="p-stats">
+  <div class="stats">
+    <div class="scard s-top-wrap"><div class="s-top">
+      <div class="s-total"><div class="num" id="stTotal">0</div><div class="cap">累计点将</div></div>
+      <div class="s-main"><div class="who" id="stMain">—</div><div class="cap" id="stMainCap">总本命英雄</div></div>
+    </div></div>
+    <div class="scard"><div class="stitle">分 路 本 命</div><div class="s-lanes" id="stLanes"></div></div>
+    <div class="scard"><div class="stitle">点 将 榜 · TOP 10</div><div id="stTop"></div></div>
+    <button class="s-clear" id="clearBtn">清空战绩（含历史）</button>
+  </div>
+</section>
+
+<!-- ============ 配置 ============ -->
+<section class="panel" id="p-cfg">
+  <div class="cfg">
+    <div class="cfg-hint">点英雄名暂停/恢复抽取，被暂停的英雄转盘和开黑都会跳过<br>每条路至少保留 5 位 · 设置只保存在本机</div>
+    <div id="cfgSecs"></div>
+  </div>
+</section>
+</main>
+
+<div class="footer">每台设备独立计时 · 全部130位英雄 · 仅供娱乐</div>
+
+<div class="modal" id="modal">
+  <div class="rays"></div>
+  <div class="card">
+    <div class="clane" id="modalLane"></div>
+    <div class="ctip" id="modalTip">恭喜点中</div>
+    <div class="seal-wrap"><div class="ink"></div><div class="seal" id="sealBox"></div><div class="seal-sub" id="sealSub"></div></div>
+    <div class="btns">
+      <button class="btn btn-ghost" id="closeBtn">关闭</button>
+      <button class="btn btn-main" id="okBtn">领命出征</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<div class="picker" id="picker">
+  <div class="pk-card">
+    <div class="pk-title" id="pkTitle">添加英雄</div>
+    <input class="pk-search" id="pkSearch" placeholder="搜索英雄名…" maxlength="10">
+    <div class="pk-grid" id="pkGrid"></div>
+    <button class="pk-done" id="pkDone">完 成</button>
+  </div>
+</div>
+
+<div class="huaji" id="huaji">
+  <div class="hcard">
+    <svg class="huaji-face" viewBox="0 0 120 120">
+      <circle cx="60" cy="56" r="46" fill="#f7d046" stroke="#caa11e" stroke-width="3"/>
+      <circle cx="40" cy="62" r="9" fill="#f7a8a8" opacity=".75"/>
+      <circle cx="80" cy="62" r="9" fill="#f7a8a8" opacity=".75"/>
+      <path d="M30 48 Q40 38 50 48" fill="none" stroke="#5a4406" stroke-width="4" stroke-linecap="round"/>
+      <path d="M70 48 Q80 38 90 48" fill="none" stroke="#5a4406" stroke-width="4" stroke-linecap="round"/>
+      <path d="M36 66 Q60 92 84 66" fill="none" stroke="#5a4406" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M70 92 q14 2 22 -6 q5 -5 9 -3 q3 2 0 6 q-10 14 -28 11 z" fill="#f7d046" stroke="#caa11e" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+    <div class="htitle2">心急吃不了热豆腐~</div>
+    <div class="htime" id="huajiTime">还要等 5:00</div>
+    <div class="hsub" id="huajiSub">五分钟才能再点一次哦<br>点空白处关闭</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 数据 ================= */
+const LANES = {"对抗路": ["曹操", "吕布", "狂铁", "亚连", "夏洛特", "海诺", "铠", "大司命", "蚩奼", "苏烈", "梦奇", "李信", "项羽", "夏侯惇", "老夫子", "马超", "关羽", "白起", "刘邦", "达摩", "杨戬", "元流之子(坦克)", "司空震", "姬小满", "程咬金", "亚瑟", "猪八戒", "蒙恬", "貂蝉", "影", "哪吒", "廉颇", "孙策", "东皇太一", "赵怀真", "元歌", "芈月", "橘右京", "盘古", "墨子", "钟无艳", "兰陵王", "雅典娜", "曜", "花木兰", "赵云", "澜", "孙悟空", "嫦娥"], "打野": ["曹操", "铠", "大司命", "蚩奼", "梦奇", "夏侯惇", "马超", "韩信", "杨戬", "元流之子(刺客)", "司空震", "亚瑟", "猪八戒", "诸葛亮", "影", "哪吒", "苍", "孙策", "宫本武藏", "镜", "裴擒虎", "兰陵王", "赵云", "赵怀真", "阿古朵", "芈月", "澜", "橘右京", "典韦", "盘古", "钟无艳", "杨玉环", "曜", "娜可露露", "孙悟空", "白起", "夏洛特", "李元芳", "露娜", "暃", "李白", "阿轲", "百里玄策", "嫦娥", "刘备", "司马懿", "雅典娜", "云缨", "程咬金", "云中君", "元流之子(坦克)"], "中路": ["海诺", "女娲", "沈梦溪", "墨子", "张良", "王昭君", "诸葛亮", "安琪拉", "姜子牙", "妲己", "海月", "貂蝉", "不知火舞", "甄姬", "嬴政", "大乔", "小乔", "扁鹊", "干将莫邪", "西施", "高渐离", "元流之子(法师)", "金蝉", "杨玉环", "周瑜", "上官婉儿", "嫦娥", "米莱狄", "司马懿", "弈星", "武则天"], "发育路": ["孙权", "后羿", "敖隐", "元歌", "司空震", "李信", "蚩奼", "元流之子(射手)", "马可波罗", "虞姬", "戈娅", "狄仁杰", "孙尚香", "公孙离", "黄忠", "苍", "百里守约", "鲁班七号", "艾琳", "伽罗", "阿古朵", "李元芳", "莱西奥", "蒙犽"], "游走": ["张飞", "朵莉亚", "苏烈", "项羽", "夏侯惇", "刘邦", "西施", "扁鹊", "钟馗", "墨子", "武则天", "妲己", "少司缘", "张良", "王昭君", "姜子牙", "太乙真人", "钟无艳", "廉颇", "鲁班大师", "东皇太一", "孙膑", "大乔", "庄周", "赵怀真", "蔡文姬", "瑶", "牛魔", "亚瑟", "金蝉", "刘禅", "盾山", "杨玉环", "元流之子(辅助)", "鬼谷子", "孙策", "白起", "空空儿", "明世隐", "桑启", "大禹", "元流之子(坦克)"]};
+const LANE_ORDER = ["对抗路","打野","中路","发育路","游走"];
+const LANE_COLOR = {"对抗路":"var(--lane-对)","打野":"var(--lane-野)","中路":"var(--lane-中)","发育路":"var(--lane-发)","游走":"var(--lane-游)"};
+const COOLDOWN = 5*60*1000;
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const COLORS=["#7a1320","#a8231c","#c1121f","#9c6f28","#b8893a","#1f3a5f","#2a5d6b","#3a2c54","#5a2438","#7a4a1e"];
+
+/* ================= 存储 ================= */
+let _mem={};
+const store={
+  get(k){try{return localStorage.getItem(k);}catch(e){return (k in _mem)?_mem[k]:null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){_mem[k]=v;}},
+  del(k){try{localStorage.removeItem(k);}catch(e){delete _mem[k];}}
+};
+const getJSON=(k,d)=>{try{const v=store.get(k);return v?JSON.parse(v):d;}catch(e){return d;}};
+const setJSON=(k,v)=>store.set(k,JSON.stringify(v));
+
+const getLast=()=>parseInt(store.get("wzry_last")||"0",10)||0;
+const setLast=t=>store.set("wzry_last",String(t));
+let cdOn = store.get("wzry_cd_on")!=="0";   // 默认开
+let stats = getJSON("wzry_stats",{t:0,h:{},l:{}});
+let history = getJSON("wzry_history",[]);
+let pNames = getJSON("wzry_names",["","","","",""]);
+let cfg = getJSON("wzry_cfg",{add:{},off:{}});
+cfg.add=cfg.add||{};cfg.off=cfg.off||{};
+const MASTER=(()=>{const s=[];const seen=new Set();
+  LANE_ORDER.forEach(l=>LANES[l].forEach(h=>{if(!seen.has(h)){seen.add(h);s.push(h);}}));return s;})();
+function baseOf(lane){const add=cfg.add[lane]||[];return LANES[lane].concat(add.filter(h=>!LANES[lane].includes(h)));}
+function poolOf(lane){const off=new Set(cfg.off[lane]||[]);return baseOf(lane).filter(h=>!off.has(h));}
+function saveCfg(){setJSON("wzry_cfg",cfg);}
+
+/* ================= 音效（合成） ================= */
+let AC=null;
+function ac(){ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended")AC.resume(); return AC; }
+function tone(type,f0,f1,t0,dur,vol){
+  try{const c=ac(),t=c.currentTime+(t0||0);
+    const o=c.createOscillator(),g=c.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,t);
+    if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.8);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+0.05);
+  }catch(e){}
+}
+const sTick =()=>tone("square",1500+Math.random()*350,0,0,0.035,0.045);
+const sLand =()=>{tone("triangle",520,780,0,0.16,0.14);tone("triangle",780,1040,0.13,0.22,0.13);};
+const sBounce=()=>{tone("triangle",300,640,0,0.1,0.15);tone("triangle",640,360,0.08,0.18,0.13);};
+const sDeal =i=>tone("triangle",420+i*70,560+i*70,0,0.09,0.09);
+const sThud =()=>{tone("sine",170,58,0,0.22,0.26);tone("triangle",92,55,0,0.16,0.16);};
+const sGold =()=>{tone("triangle",660,0,0,0.18,0.12);tone("triangle",880,0,0.14,0.18,0.12);tone("triangle",1175,0,0.28,0.3,0.12);};
+
+/* ================= 背景余烬 ================= */
+(function(){
+  if(RM) return;
+  const cv=document.getElementById("ambient"),x=cv.getContext("2d");
+  let W,H,pts=[];
+  function fit(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+  fit();addEventListener("resize",fit);
+  for(let i=0;i<16;i++)pts.push({x:Math.random(),y:Math.random(),s:.6+Math.random()*1.6,v:.00018+Math.random()*.00035,o:.12+Math.random()*.2,ph:Math.random()*7});
+  (function loop(t){
+    x.clearRect(0,0,W,H);
+    for(const p of pts){
+      p.y-=p.v; if(p.y<-0.02){p.y=1.02;p.x=Math.random();}
+      const px=(p.x+Math.sin(t/4000+p.ph)*0.012)*W, py=p.y*H;
+      x.beginPath();x.arc(px,py,p.s,0,7);
+      x.fillStyle=`rgba(232,194,114,${p.o*(0.7+0.3*Math.sin(t/900+p.ph))})`;x.fill();
+    }
+    if(!document.hidden)requestAnimationFrame(loop); else setTimeout(()=>requestAnimationFrame(loop),600);
+  })(0);
+})();
+
+/* ================= 标签页 ================= */
+const nav=document.getElementById("nav"),pill=document.getElementById("pill");
+const tabs=[...nav.querySelectorAll(".tab")];
+function movePill(btn){pill.style.width=btn.offsetWidth+"px";pill.style.transform=`translateX(${btn.offsetLeft-4}px)`;}
+tabs.forEach(b=>b.addEventListener("click",()=>{
+  ac();
+  tabs.forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===b.dataset.p));
+  movePill(b);
+  if(b.dataset.p==="p-stats")renderStats(true);
+  if(b.dataset.p==="p-cfg")renderCfg();
+}));
+addEventListener("load",()=>movePill(tabs[0]));
+addEventListener("resize",()=>movePill(tabs.find(t=>t.classList.contains("on"))));
+
+/* ================= 转盘 ================= */
+const canvas=document.getElementById("wheel"),ctx=canvas.getContext("2d");
+const SIZE=920,R=SIZE/2;
+let heroes=[],N=0,currentLane=null,rotation=0,spinning=false;
+
+/* 静态刻度环 */
+(function(){
+  const svg=document.getElementById("ticksvg");let s="";
+  for(let i=0;i<72;i++){
+    const a=i/72*Math.PI*2, big=i%6===0;
+    const r1=49.4, r0=big?47.2:48.2;
+    const x0=50+r0*Math.cos(a),y0=50+r0*Math.sin(a),x1=50+r1*Math.cos(a),y1=50+r1*Math.sin(a);
+    s+=`<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="rgba(58,38,7,.55)" stroke-width="${big?0.7:0.4}"/>`;
+  }
+  svg.innerHTML=s;
+})();
+
+const lanesEl=document.getElementById("lanes");
+const laneBtns={};
+LANE_ORDER.forEach(name=>{
+  const b=document.createElement("button");
+  b.className="lane";b.onclick=()=>selectLane(name,b);
+  laneBtns[name]=b;lanesEl.appendChild(b);
+});
+function refreshLaneCounts(){LANE_ORDER.forEach(n=>laneBtns[n].textContent=`${n} ${poolOf(n).length}`);}
+refreshLaneCounts();
+
+function selectLane(name,btn){
+  if(spinning)return;
+  ac();
+  currentLane=name;heroes=poolOf(name);N=heroes.length;
+  document.querySelectorAll(".lane").forEach(x=>x.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("laneTip").textContent=`已选 ${name} · 点中间金印开抽`;
+  document.getElementById("empty").style.display="none";
+  document.getElementById("hub").innerHTML="点将";
+  rotation=0;drawWheel(0);
+}
+
+function drawWheel(rotDeg){
+  const seg=(Math.PI*2)/N;
+  ctx.clearRect(0,0,SIZE,SIZE);
+  ctx.save();ctx.translate(R,R);ctx.rotate(-Math.PI/2+rotDeg*Math.PI/180);
+  const base=Math.max(13,Math.min(30,Math.floor(R*seg*0.5)));
+  for(let i=0;i<N;i++){
+    const a0=i*seg,a1=a0+seg;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R-3,a0,a1);ctx.closePath();
+    ctx.fillStyle=COLORS[i%COLORS.length];ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,.2)";ctx.lineWidth=1;ctx.stroke();
+    ctx.save();ctx.rotate(a0+seg/2);
+    ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillStyle="#ffe9ae";
+    const nm=heroes[i];
+    let f=base;if(nm.length>=6)f=Math.min(base,15);else if(nm.length>=4)f=Math.min(base,19);
+    ctx.font=`700 ${f}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.fillText(nm,R-20,0);
+    ctx.restore();
+  }
+  ctx.beginPath();ctx.arc(0,0,R*0.215,0,Math.PI*2);ctx.fillStyle="#0a0c14";ctx.fill();
+  ctx.lineWidth=4;ctx.strokeStyle="rgba(232,194,114,.5)";ctx.stroke();
+  ctx.restore();
+}
+
+/* ===== 朱砂印章 ===== */
+function parseName(full){
+  const m=full.match(/^(.+?)\((.+)\)$/);
+  return m?{main:m[1],sub:m[2]}:{main:full,sub:""};
+}
+function buildSeal(main,gold){
+  const chars=[...main];
+  let cells,fs;
+  if(chars.length<=1){cells=[[50,54]];fs=46;}
+  else if(chars.length===2){cells=[[50,31],[50,73]];fs=34;}
+  else if(chars.length===3){cells=[[32,33],[68,33],[50,75]];fs=27;}
+  else if(chars.length===4){cells=[[31,32],[69,32],[31,74],[69,74]];fs=27;}
+  else{ /* 兜底：两列竖排 */
+    cells=[];fs=Math.min(22,Math.floor(84/Math.ceil(chars.length/2)));
+    const rows=Math.ceil(chars.length/2);
+    chars.forEach((c,i)=>{const col=i<rows?0:1;const r=i%rows;
+      cells.push([col?68:32, 18+(r+0.5)*(72/rows)]);});
+  }
+  const bg = gold
+    ? `<linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffeebc"/><stop offset="1" stop-color="#cf9a3c"/></linearGradient>`
+    : `<linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf3349"/><stop offset="1" stop-color="#931b2d"/></linearGradient>`;
+  const charFill = gold ? "#7a1320" : "#ffe9ae";
+  const border  = gold ? "#fff4d6" : "#e8c272";
+  let txt="";
+  chars.forEach((c,i)=>{const[x,y]=cells[i]||[50,50];
+    txt+=`<text x="${x}" y="${y}" font-size="${fs}" fill="${charFill}" text-anchor="middle" dominant-baseline="central" font-weight="700" font-family="STKaiti,KaiTi,STSong,serif">${c}</text>`;});
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>${bg}</defs>
+    <rect x="3" y="3" width="94" height="94" rx="16" fill="url(#sg)"/>
+    <rect x="3" y="3" width="94" height="94" rx="16" fill="none" stroke="${border}" stroke-width="2.6"/>
+    <rect x="9.5" y="9.5" width="81" height="81" rx="11" fill="none" stroke="${border}" stroke-width="1.1" opacity=".75"/>
+    ${txt}</svg>`;
+}
+
+/* ===== 开抽序列：蓄力 → 飞转(拨齿) → 落定(闪光/回弹) ===== */
+const hub=document.getElementById("hub"),pointer=document.getElementById("pointer"),
+      stage=document.getElementById("stage"),flash=document.getElementById("flash"),
+      modal=document.getElementById("modal"),huaji=document.getElementById("huaji");
+
+function spin(){
+  if(!currentLane){
+    lanesEl.classList.remove("shake");void lanesEl.offsetWidth;lanesEl.classList.add("shake");
+    document.getElementById("laneTip").textContent="先选一条分路再点将 👆";
+    return;
+  }
+  if(spinning)return;
+  ac();
+  if(cdOn){
+    const diff=Date.now()-getLast();
+    if(diff<COOLDOWN){showHuaji(COOLDOWN-diff);return;}
+  }
+  spinning=true;
+  document.getElementById("resultName").classList.remove("show");
+  const tx = Math.random()<0.02;          // 天选时刻
+
+  const segDeg=360/N;
+  const winner=Math.floor(Math.random()*N);
+  const centerDeg=(winner+0.5)*segDeg;
+  const jitter=(Math.random()-0.5)*segDeg*0.6;
+  const spins=RM?2:(5+Math.floor(Math.random()*3));
+  const start=rotation%360;
+  const target=start+spins*360+(360-centerDeg)-start+jitter+360; // 终点(相对start为正)
+  const WIND=RM?0:330, MAIN=RM?1500:5000, SETTLE=RM?0:560;
+
+  let t0=null,lastTickRot=start,lastTickTime=0;
+  function frame(ts){
+    if(t0===null)t0=ts;
+    const el=ts-t0;let rot;
+    if(el<WIND){                              // 蓄力回拉
+      const p=el/WIND;rot=start-13*(1-Math.pow(1-p,3));
+    }else if(el<WIND+MAIN){                   // 主旋转
+      const p=(el-WIND)/MAIN;
+      const e=1-Math.pow(1-p,4);
+      rot=(start-13)+(target-(start-13))*e;
+      if(rot-lastTickRot>=segDeg){            // 拨齿
+        lastTickRot+=segDeg*Math.floor((rot-lastTickRot)/segDeg);
+        if(ts-lastTickTime>34){
+          lastTickTime=ts;sTick();
+          pointer.classList.add("tk");setTimeout(()=>pointer.classList.remove("tk"),60);
+        }
+      }
+    }else if(el<WIND+MAIN+SETTLE){            // 落定回弹
+      const p=(el-WIND-MAIN)/SETTLE;
+      rot=target+1.4*Math.sin(p*Math.PI*3)*(1-p);
+    }else{
+      rotation=target;drawWheel(target);
+      land(winner,tx);return;
+    }
+    rotation=rot;drawWheel(rot);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function land(winner,tx){
+  flash.classList.remove("go");void flash.offsetWidth;flash.classList.add("go");
+  stage.classList.remove("land");void stage.offsetWidth;stage.classList.add("land");
+  sLand();
+  setTimeout(()=>showResult(winner,tx),RM?60:240);
+}
+
+function showResult(winner,tx){
+  const name=heroes[winner];
+  spinning=false;
+  if(cdOn){setLast(Date.now());hub.classList.add("cool");startCoolLabel();}
+  const rn=document.getElementById("resultName");
+  rn.textContent=(tx?"✨ ":"")+name;void rn.offsetWidth;rn.classList.add("show");
+
+  const {main,sub}=parseName(name);
+  modal.classList.toggle("gold",tx);
+  const tip=document.getElementById("modalTip");
+  tip.textContent=tx?"✦ 天选时刻 ✦":"恭喜点中";
+  tip.classList.toggle("tx-tip",tx);
+  document.getElementById("sealBox").innerHTML=buildSeal(main,tx);
+  document.getElementById("sealSub").textContent=sub?`・${sub}形态・`:"";
+  document.getElementById("modalLane").textContent=`「${currentLane}」`;
+  modal.classList.add("open");
+  setTimeout(()=>{sThud();if(tx)sGold();},RM?80:620);   // 盖章闷响(+天选号角)
+  launchConfetti(tx);
+  /* 记录 */
+  history.unshift((tx?"✨":"")+currentLane+"·"+name);history=history.slice(0,20);setJSON("wzry_history",history);renderHistory();
+  stats.t++;stats.h[name]=(stats.h[name]||0)+1;
+  stats.l[currentLane]=stats.l[currentLane]||{};stats.l[currentLane][name]=(stats.l[currentLane][name]||0)+1;
+  setJSON("wzry_stats",stats);
+}
+
+function renderHistory(){
+  document.getElementById("chips").innerHTML=history.slice(0,8).map((h,i)=>`<span class="chip" style="animation-delay:${i*0.04}s">${h}</span>`).join("");
+}
+renderHistory();
+
+/* ===== 冷却 ===== */
+let coolTimer=null;
+function startCoolLabel(){
+  clearInterval(coolTimer);upd();coolTimer=setInterval(upd,500);
+  function upd(){
+    const el=document.getElementById("cool");
+    if(!cdOn){clearInterval(coolTimer);el.textContent="";hub.classList.remove("cool");return;}
+    const left=COOLDOWN-(Date.now()-getLast());
+    if(left<=0){clearInterval(coolTimer);el.textContent="";hub.classList.remove("cool");return;}
+    const m=Math.floor(left/60000),s=Math.floor((left%60000)/1000);
+    el.textContent=`冷却中 ${m}:${String(s).padStart(2,"0")} 后可再点`;
+  }
+}
+const cdSwitch=document.getElementById("cdSwitch");
+function renderSwitch(){cdSwitch.classList.toggle("on",cdOn);}
+renderSwitch();
+function toggleCd(){
+  cdOn=!cdOn;store.set("wzry_cd_on",cdOn?"1":"0");renderSwitch();ac();
+  if(cdOn && Date.now()-getLast()<COOLDOWN){hub.classList.add("cool");startCoolLabel();}
+  else{hub.classList.remove("cool");document.getElementById("cool").textContent="";clearInterval(coolTimer);}
+}
+cdSwitch.addEventListener("click",toggleCd);
+cdSwitch.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleCd();}});
+if(cdOn && Date.now()-getLast()<COOLDOWN){hub.classList.add("cool");startCoolLabel();}
+
+/* ===== 滑稽脸 ===== */
+let hTimer=null;
+function showHuaji(remain){
+  huaji.classList.add("open");sBounce();
+  const end=Date.now()+remain;upd();
+  clearInterval(hTimer);hTimer=setInterval(upd,250);
+  function upd(){
+    const left=end-Date.now();
+    const t=document.getElementById("huajiTime"),s=document.getElementById("huajiSub");
+    if(left<=0){clearInterval(hTimer);t.textContent="可以再点啦！";s.innerHTML="点空白处关闭<br>再点金印点将～";return;}
+    const m=Math.floor(left/60000),sec=Math.floor((left%60000)/1000);
+    t.textContent=`还要等 ${m}:${String(sec).padStart(2,"0")}`;
+  }
+}
+
+/* ================= 开黑 ================= */
+const prowsEl=document.getElementById("prows");
+let party=[null,null,null,null,null];   // {lane,hero}
+function buildPartyRows(){
+  prowsEl.innerHTML="";
+  for(let i=0;i<5;i++){
+    const row=document.createElement("div");row.className="prow";row.dataset.i=i;
+    row.innerHTML=`
+      <input class="pname" maxlength="8" placeholder="玩家${i+1}" value="${pNames[i]||""}">
+      <div class="plane">待分配</div>
+      <div class="phero">—</div>
+      <button class="pre" title="单独重摇英雄">🎲</button>`;
+    row.querySelector(".pname").addEventListener("input",e=>{pNames[i]=e.target.value;setJSON("wzry_names",pNames);});
+    row.querySelector(".pre").addEventListener("click",()=>rerollOne(i));
+    prowsEl.appendChild(row);
+  }
+}
+buildPartyRows();
+
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+function deal(){
+  ac();
+  const lanes=shuffle(LANE_ORDER);
+  const used=new Set();
+  party=lanes.map(lane=>{
+    const pool=poolOf(lane).filter(h=>!used.has(h));
+    const hero=pool[(Math.random()*pool.length)|0];
+    used.add(hero);return {lane,hero};
+  });
+  [...prowsEl.children].forEach((row,i)=>{
+    row.classList.remove("deal");void row.offsetWidth;
+    row.style.animationDelay=(i*0.1)+"s";row.classList.add("deal");
+    const laneEl=row.querySelector(".plane"),heroEl=row.querySelector(".phero");
+    setTimeout(()=>{
+      sDeal(i);
+      laneEl.textContent=party[i].lane;laneEl.classList.add("set");
+      laneEl.style.borderLeftColor=LANE_COLOR[party[i].lane];
+      slotReveal(heroEl,party[i].lane,party[i].hero);
+    },120+i*120);
+  });
+}
+function slotReveal(el,lane,finalName){
+  el.classList.remove("set");
+  const pool=poolOf(lane);const t0=performance.now();
+  (function tick(){
+    if(performance.now()-t0<420){
+      el.textContent=pool[(Math.random()*pool.length)|0];
+      setTimeout(tick,46);
+    }else{el.textContent=finalName;el.classList.add("set");}
+  })();
+}
+function rerollOne(i){
+  if(!party[i]){deal();return;}
+  ac();sDeal(i);
+  const used=new Set(party.filter((p,j)=>p&&j!==i).map(p=>p.hero));
+  const pool=poolOf(party[i].lane).filter(h=>!used.has(h));
+  party[i]={lane:party[i].lane,hero:pool[(Math.random()*pool.length)|0]};
+  slotReveal(prowsEl.children[i].querySelector(".phero"),party[i].lane,party[i].hero);
+}
+document.getElementById("dealBtn").addEventListener("click",deal);
+
+/* ================= 配置 ================= */
+const cfgSecs=document.getElementById("cfgSecs");
+const picker=document.getElementById("picker"),pkGrid=document.getElementById("pkGrid"),
+      pkSearch=document.getElementById("pkSearch"),pkTitle=document.getElementById("pkTitle");
+let cfgOpen=new Set(),pkLane=null;
+
+function cfgChanged(){
+  saveCfg();refreshLaneCounts();
+  if(currentLane){heroes=poolOf(currentLane);N=heroes.length;rotation=0;if(N>0)drawWheel(0);}
+}
+function flashMsg(el,txt){
+  el.textContent=txt;el.classList.add("show");
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),2200);
+}
+function renderCfg(){
+  cfgSecs.innerHTML="";
+  LANE_ORDER.forEach(lane=>{
+    const sec=document.createElement("div");
+    sec.className="cfg-sec"+(cfgOpen.has(lane)?" open":"");
+    const off=new Set(cfg.off[lane]||[]),added=new Set(cfg.add[lane]||[]);
+    const base=baseOf(lane),alive=poolOf(lane).length;
+    sec.innerHTML=`
+      <div class="cfg-head">
+        <div class="bar" style="background:${LANE_COLOR[lane]}"></div>
+        <div class="ln">${lane}</div>
+        <div class="cnt">可抽 ${alive} / 共 ${base.length}</div>
+        <div class="arr">▶</div>
+      </div>
+      <div class="cfg-body">
+        <div class="cfg-tools">
+          <button class="cfg-btn add">＋ 添加英雄</button>
+          <button class="cfg-btn warn reset">恢复默认</button>
+        </div>
+        <div class="cfg-msg"></div>
+        <div class="ch-grid"></div>
+      </div>`;
+    const msg=sec.querySelector(".cfg-msg"),grid=sec.querySelector(".ch-grid");
+    base.forEach(h=>{
+      const c=document.createElement("span");
+      c.className="ch"+(off.has(h)?" off":"")+(added.has(h)?" added":"");
+      c.textContent=h;
+      c.onclick=()=>{
+        if(spinning){flashMsg(msg,"转盘旋转中，稍后再改");return;}
+        ac();
+        const offArr=cfg.off[lane]||(cfg.off[lane]=[]);
+        if(off.has(h)){            // 恢复
+          cfg.off[lane]=offArr.filter(x=>x!==h);
+        }else{                     // 暂停：守住下限
+          if(poolOf(lane).length<=5){flashMsg(msg,"每条路至少保留 5 位英雄");return;}
+          offArr.push(h);
+        }
+        cfgChanged();renderCfg();
+      };
+      grid.appendChild(c);
+    });
+    sec.querySelector(".cfg-head").onclick=()=>{
+      cfgOpen.has(lane)?cfgOpen.delete(lane):cfgOpen.add(lane);renderCfg();
+    };
+    sec.querySelector(".add").onclick=e=>{e.stopPropagation();openPicker(lane);};
+    const rbtn=sec.querySelector(".reset");
+    rbtn.onclick=e=>{
+      e.stopPropagation();
+      if(!rbtn._arm){rbtn._arm=true;rbtn.classList.add("arm");rbtn.textContent="再点确认";
+        setTimeout(()=>{rbtn._arm=false;rbtn.classList.remove("arm");rbtn.textContent="恢复默认";},2500);return;}
+      delete cfg.add[lane];delete cfg.off[lane];
+      cfgChanged();renderCfg();
+    };
+    cfgSecs.appendChild(sec);
+  });
+}
+function openPicker(lane){
+  pkLane=lane;pkTitle.textContent=`添加英雄到「${lane}」`;
+  pkSearch.value="";renderPicker();picker.classList.add("open");
+}
+function renderPicker(){
+  const inPool=new Set(baseOf(pkLane));
+  const kw=pkSearch.value.trim();
+  const cand=MASTER.filter(h=>!inPool.has(h)&&(!kw||h.includes(kw)));
+  pkGrid.innerHTML="";
+  if(!cand.length){pkGrid.innerHTML=`<div class="pk-empty">${kw?"没有匹配的英雄":"130位英雄都已在这条路里"}</div>`;return;}
+  cand.forEach(h=>{
+    const c=document.createElement("span");c.className="ch";c.textContent=h;
+    c.onclick=()=>{
+      ac();sDeal(2);
+      (cfg.add[pkLane]||(cfg.add[pkLane]=[])).push(h);
+      cfgChanged();renderPicker();renderCfg();
+    };
+    pkGrid.appendChild(c);
+  });
+}
+pkSearch.addEventListener("input",renderPicker);
+document.getElementById("pkDone").addEventListener("click",()=>picker.classList.remove("open"));
+picker.addEventListener("click",e=>{if(e.target===picker)picker.classList.remove("open");});
+
+/* ================= 战绩 ================= */
+function topOf(obj){let best=null,c=0;for(const k in obj){if(obj[k]>c){c=obj[k];best=k;}}return [best,c];}
+function renderStats(animate){
+  document.getElementById("stTotal").textContent=stats.t;
+  const [mh,mc]=topOf(stats.h);
+  document.getElementById("stMain").textContent=mh||"—";
+  document.getElementById("stMainCap").textContent=mh?`总本命英雄 · ${mc}次`:"总本命英雄";
+  /* 分路 */
+  const lw=document.getElementById("stLanes");lw.innerHTML="";
+  LANE_ORDER.forEach(lane=>{
+    const [h,c]=topOf(stats.l[lane]||{});
+    const d=document.createElement("div");d.className="sl";d.style.borderTopColor=LANE_COLOR[lane];
+    d.innerHTML=`<div class="l">${lane}</div><div class="h">${h||"—"}</div><div class="c">${h?c+"次":""}</div>`;
+    lw.appendChild(d);
+  });
+  /* Top10 */
+  const tw=document.getElementById("stTop");
+  const arr=Object.entries(stats.h).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(!arr.length){tw.innerHTML=`<div class="s-empty">还没有点将记录<br>去「点将」转一把吧</div>`;return;}
+  const max=arr[0][1];
+  tw.innerHTML=arr.map(([n,c],i)=>`
+    <div class="trow"><div class="rk">${i+1}</div><div class="nm">${n}</div>
+    <div class="bar"><i data-w="${(c/max*100).toFixed(1)}"></i></div><div class="ct">${c}</div></div>`).join("");
+  requestAnimationFrame(()=>tw.querySelectorAll(".bar i").forEach(b=>{
+    if(animate)requestAnimationFrame(()=>b.style.width=b.dataset.w+"%");
+    else b.style.width=b.dataset.w+"%";
+  }));
+}
+let clearArmed=false,clearT=null;
+document.getElementById("clearBtn").addEventListener("click",function(){
+  if(!clearArmed){
+    clearArmed=true;this.classList.add("arm");this.textContent="再点一次确认清空";
+    clearT=setTimeout(()=>{clearArmed=false;this.classList.remove("arm");this.textContent="清空战绩（含历史）";},3000);
+    return;
+  }
+  clearTimeout(clearT);clearArmed=false;this.classList.remove("arm");this.textContent="清空战绩（含历史）";
+  stats={t:0,h:{},l:{}};history=[];
+  setJSON("wzry_stats",stats);setJSON("wzry_history",history);
+  renderHistory();renderStats(true);
+});
+
+/* ================= 撒花 ================= */
+const cf=document.getElementById("confetti"),cfx=cf.getContext("2d");
+let particles=[],cfRunning=false,cfEnd=0;
+function fitCf(){cf.width=innerWidth;cf.height=innerHeight;}
+fitCf();addEventListener("resize",fitCf);
+const CF=["#ffe9ae","#e8c272","#c5283d","#ffffff","#d4a64a","#a8231c"];
+function launchConfetti(gold){
+  if(RM)return;
+  const PAL=gold?["#ffe9ae","#ffd98a","#fff4d6","#e8c272","#d4a64a"]:CF;
+  const CNT=gold?210:150;
+  const cx=innerWidth/2,cy=innerHeight*0.4;particles=[];
+  for(let i=0;i<CNT;i++){
+    const a=Math.random()*Math.PI*2,sp=4+Math.random()*9.5;
+    particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-6.5,g:.17+Math.random()*.12,
+      size:5+Math.random()*7,rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.32,
+      color:PAL[(Math.random()*PAL.length)|0],shape:Math.random()<.55?"rect":"circle",life:1});
+  }
+  cfEnd=performance.now()+2700;
+  if(!cfRunning){cfRunning=true;requestAnimationFrame(stepCf);}
+}
+function stepCf(t){
+  cfx.clearRect(0,0,cf.width,cf.height);let alive=false;
+  for(const p of particles){
+    p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+    if(t>cfEnd-700)p.life-=.04;
+    if(p.life<=0||p.y>cf.height+40)continue;alive=true;
+    cfx.save();cfx.globalAlpha=Math.max(p.life,0);cfx.translate(p.x,p.y);cfx.rotate(p.rot);cfx.fillStyle=p.color;
+    if(p.shape==="rect")cfx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.6);
+    else{cfx.beginPath();cfx.arc(0,0,p.size/2,0,7);cfx.fill();}
+    cfx.restore();
+  }
+  if(alive&&t<cfEnd)requestAnimationFrame(stepCf);
+  else{cfx.clearRect(0,0,cf.width,cf.height);cfRunning=false;}
+}
+
+/* ================= 事件 ================= */
+hub.addEventListener("click",spin);
+document.getElementById("closeBtn").addEventListener("click",()=>modal.classList.remove("open"));
+document.getElementById("okBtn").addEventListener("click",()=>modal.classList.remove("open"));
+modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open");});
+huaji.addEventListener("click",e=>{if(e.target===huaji)huaji.classList.remove("open");});
+</script>
+</body>
+</html>
